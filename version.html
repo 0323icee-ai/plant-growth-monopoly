@@ -11,14 +11,27 @@
 <section class="panel"><h2>這次更新紀錄</h2><div id="changes" class="desc">讀取中…</div></section>
 <section class="panel"><h2>怎麼確認真的更新成功？</h2><ol class="desc"><li>先連接網路，點「檢查並套用更新」。</li><li>確認「線上 PWA 版本」和「本機快取版本」相同。</li><li>返回遊戲測試植物、生長動畫與按鈕，再切飛航模式重新開啟，確認離線功能。</li></ol><p class="minor">注意：版本一致只代表快取已更新，不等於 3D、QR 或 AR 功能全部通過測試。</p></section></main>
 <script>
-const $=s=>document.querySelector(s);const EXPECTED='2.9.1';
-function localVersion(){return caches.keys().then(keys=>{let hits=keys.filter(k=>k.startsWith('plant-monopoly-v'));if(!hits.length)return '尚無離線快取';hits.sort();return hits[hits.length-1].replace('plant-monopoly-v','').replace(/^292-20261209$/,'2.9.2').replace(/^291-20261209$/,'2.9.1').replace(/^29-20261209$/,'2.9')})}
-async function check(){let v=null;
- try{const r=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);v=await r.json();$('#onlineVersion').textContent=v.pwaVersion;$('#releaseDate').textContent=v.releaseDate;$('#gameNote').textContent=v.gameContent;$('#changes').innerHTML='<ul>'+v.notes.map(n=>'<li>'+String(n).replaceAll('<','&lt;')+'</li>').join('')+'</ul>'}
- catch(e){$('#onlineVersion').textContent='無法連線確認';$('#changes').textContent='目前無法讀取線上更新紀錄，請確認網路。'}
- try{let local=await localVersion();$('#localVersion').textContent=local;const reg='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration('./'):null;$('#swState').textContent=reg?'離線服務已註冊':'尚未偵測到離線服務';$('#compare').textContent=v?(local===v.pwaVersion?'版本相同（仍須實測遊戲功能）':'版本可能不同，請按下方按鈕更新'):'離線狀態需等連網後才能與線上比較'}
- catch(e){$('#localVersion').textContent='檢查失敗';$('#swState').textContent=String(e)}
+const $=s=>document.querySelector(s);
+async function localCache(){const keys=await caches.keys();return keys.filter(k=>k.startsWith('plant-monopoly-')).slice(-1)[0]||null}
+async function check(){
+ let v=null;
+ try{const response=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error(response.status);v=await response.json();
+ $('#onlineVersion').textContent=v.pwaVersion||v.version||'未標記';
+ $('#releaseDate').textContent=v.releaseDate||'請以更新紀錄為準';
+ $('#gameNote').textContent=v.gameContent||'目前為教學測試版';
+ $('#changes').innerHTML='<ul>'+((v.notes||[]).map(n=>'<li>'+String(n).replaceAll('<','&lt;')+'</li>').join(''))+'</ul>';
+ }catch(e){$('#onlineVersion').textContent='無法連線確認';$('#changes').textContent='請確認網路後重新檢查'}
+ try{
+  const cache=await localCache();$('#localVersion').textContent=cache?cache.replace('plant-monopoly-','快取識別碼：'):'尚無離線快取';
+  const registered='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration('./'):null;
+  $('#swState').textContent=registered?'離線服務已註冊':'尚未偵測到離線服務';
+  $('#compare').textContent=v?(cache==='plant-monopoly-'+v.build?'本機快取與線上最新發布一致（仍須測試遊戲功能）':'本機快取與線上發布尚未一致，請更新後重新檢查'):'尚未取得線上最新發布資訊';
+ }catch(e){$('#localVersion').textContent='檢查失敗'}
 }
-$('#check').addEventListener('click',async()=>{$('#check').disabled=true;$('#check').textContent='正在檢查…';try{if('serviceWorker'in navigator){const r=await navigator.serviceWorker.getRegistration('./');if(r)await r.update();}await new Promise(resolve=>setTimeout(resolve,700));await check()}finally{$('#check').disabled=false;$('#check').textContent='檢查並套用更新'}});
+$('#check').addEventListener('click',async()=>{
+ const btn=$('#check');btn.disabled=true;btn.textContent='正在檢查…';
+ try{if('serviceWorker'in navigator){const r=await navigator.serviceWorker.getRegistration('./');if(r)await r.update()}await new Promise(res=>setTimeout(res,500));await check()}
+ finally{btn.disabled=false;btn.textContent='檢查並套用更新'}
+});
 check();
 </script></body></html>
