@@ -63,7 +63,8 @@ async function apply(){
   await reg.update();
   if(reg.waiting)activate();
   set('新版安裝中；若未自動重新開啟，請稍後關閉再開啟 APP。');
-  button.disabled=false;applying=false;
+  button.disabled=false;
+  setTimeout(()=>{applying=false},15000);
  }catch(e){button.disabled=false;applying=false;set('更新未完成，請確認網路後重新按一次。')}
 }
 button.addEventListener('click',async()=>{if(button.dataset.ready==='1'){await apply();return}await check(true);if(button.dataset.ready==='1')button.textContent='下載新版'});
