@@ -475,6 +475,25 @@ function applyWeather(bank,w,messages){const after={...bank};
   const highest=Math.max(...resourceKeys.map(k=>after[k]));if(highest>0){const key=resourceKeys.find(k=>after[k]===highest);after[key]--;messages.push('颱風：庫存最多的 '+rnames[key]+'－1');}else messages.push('颱風：目前沒有可扣除的資源');
  }else w.change.forEach((v,i)=>{const key=resourceKeys[i];const old=after[key];after[key]=Math.max(0,old+v);if(v!==0)messages.push('天氣 '+rnames[key]+(v>0?'＋':'')+v+(old+v<0?'（最低為0）':''));});
  return after;}
+function openGrowthFocus(grew){
+ if(demoMode||!state)return;
+ const title=$('zj-growth-hud-title'),desc=$('zj-growth-hud-desc');
+ title.textContent=grew?'🌱 '+stageNames[state.stage]+' · 植物正在成長':'🌿 植物觀察 · 資源尚未達生長條件';
+ desc.textContent=grew?'本回合資源已結算，整個畫面會跟隨植物長高。觀察完按下方按鈕返回輸入資源。':state.report;
+ document.body.classList.add('zj-growth-focus');
+ // Full-screen scene changes renderer aspect ratio, and model camera reframes automatically.
+ requestAnimationFrame(()=>{viewer?.resetView();});
+}
+function closeGrowthFocus(){
+ document.body.classList.remove('zj-growth-focus');
+ requestAnimationFrame(()=>{
+  viewer?.resetView();
+  const target=$('resform')||$('game');
+  target?.scrollIntoView({behavior:'smooth',block:'start'});
+ });
+}
+document.getElementById('zj-growth-exit')?.addEventListener('click',closeGrowthFocus);
+window.__zjCloseGrowthFocus=closeGrowthFocus;
 function settle(){if(demoMode){$('turn-message').textContent='請先返回遊戲培育，才會結算回合。';return;}if(!state||state.stage>=4)return;const deltas=[];for(const k of resourceKeys){const raw=$(k+'-change').value.trim();const n=raw===''?0:Number(raw);if(!Number.isInteger(n)||n<-9||n>9){$('turn-message').textContent=rnames[k]+' 請填 -9 到 9 的整數。';return;}deltas.push(n)}
 let updated={...state.bank};const message=[];deltas.forEach((v,i)=>{const k=resourceKeys[i];updated[k]=Math.max(0,updated[k]+v);if(v)message.push(rnames[k]+(v>0?'＋':'')+v)});
 const a=$('swap-a').value,b=$('swap-b').value,t=$('swap-target').value;
@@ -484,7 +503,7 @@ const cost=PLANTS[plantKeys[state.cardIndex]].costs[state.stage];const canGrow=c
 const snapshot={stage:state.stage,turn:state.turn,bank:{...state.bank},report:state.report};state.history=(state.history||[]).slice(-19).concat(snapshot);state.bank=updated;state.turn++;
 if(canGrow){cost.forEach((v,i)=>{state.bank[resourceKeys[i]]-=v});state.stage++;message.push('✅ 升級成功：'+stageNames[state.stage]+'！');targetMotion=stagesProgress[state.stage];}else{const missing=cost.map((v,i)=>Math.max(0,v-state.bank[resourceKeys[i]]));message.push('尚缺：'+missing.map((n,i)=>n?(rnames[resourceKeys[i]]+' '+n):'').filter(Boolean).join('、')+'，資源保留。')}
 if(w.name!=='無天氣')message.push('天氣：'+w.name);
-state.lastWeather=w.name;state.report=message.join(' · ');safeSave();resourceKeys.forEach(k=>$(k+'-change').value=0);$('swap-a').value='';$('weather').value='none';show();updateWeatherPreview();if(w.name!=='無天氣')setWeatherVisual(w,true);if(state.stage===4){$('turn-message').textContent+=' 你可以點「猜出植物」查看答案。'} }
+state.lastWeather=w.name;state.report=message.join(' · ');safeSave();resourceKeys.forEach(k=>$(k+'-change').value=0);$('swap-a').value='';$('weather').value='none';show();updateWeatherPreview();if(w.name!=='無天氣')setWeatherVisual(w,true);if(state.stage===4){$('turn-message').textContent+=' 你可以點「猜出植物」查看答案。'} requestAnimationFrame(()=>openGrowthFocus(canGrow)); }
 function undo(){if(!state?.history?.length)return;const s=state.history.pop();Object.assign(state,s);targetMotion=stagesProgress[state.stage];currentMotion=targetMotion;viewer?.setProgress(currentMotion);safeSave();show()}
 function buildWeather(){const select=$('weather');
  select.innerHTML='<option value="none">無天氣（本回合不套用）</option>'+WEATHERS.map((w,i)=>'<option value="'+i+'">'+w.icon+' '+w.name+'</option>').join('');
@@ -715,7 +734,7 @@ window.__ZJ_3D_RUNNING__=true;
   if(mode==='test'){welcome.hidden=true;get('quick-demo').click();}else{game.hidden=true;welcome.hidden=false;}}
  get('zj-test').addEventListener('click',()=>navigate('test'));
  get('zj-play').addEventListener('click',()=>navigate('play'));
- get('zj-home-button').addEventListener('click',()=>{welcome.hidden=true;game.hidden=true;back.hidden=true;home.hidden=false;document.body.classList.add('zj-home-active');document.body.classList.remove('zj-qr-play');window.scrollTo(0,0)});
+ get('zj-home-button').addEventListener('click',()=>{document.body.classList.remove('zj-growth-focus');welcome.hidden=true;game.hidden=true;back.hidden=true;home.hidden=false;document.body.classList.add('zj-home-active');document.body.classList.remove('zj-qr-play');window.scrollTo(0,0)});
  get('zj-header-rules')?.addEventListener('click',e=>{document.body.classList.add('zj-home-active');welcome.hidden=true;game.hidden=true;back.hidden=true;home.hidden=false;get('zj-rule-details').open=true;});
  // Existing V1.3 initialises independently; no network requests are made by this menu.
 })();
@@ -732,4 +751,16 @@ addEventListener('load',async()=>{
  }catch(err){message('無法設定離線快取；請確定使用 HTTPS 網址或電腦 localhost。',9000);console.error('PWA',err)}
 });
 })();
-</script></body></html>
+</script><style id="zj-growth-focus-style">
+body.zj-growth-focus{overflow:hidden!important;overscroll-behavior:none}
+body.zj-growth-focus #scene{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:none!important;margin:0!important;border-radius:0!important;z-index:9200!important;box-shadow:none!important;transform:none!important}
+body.zj-growth-focus #gl-canvas,body.zj-growth-focus #fallback-2d{height:100%!important;width:100%!important;min-height:100%!important}
+#zj-growth-hud{display:none;position:fixed;inset:0;z-index:9300;pointer-events:none;color:#143c2d}
+body.zj-growth-focus #zj-growth-hud{display:flex;flex-direction:column;justify-content:space-between;padding:max(15px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+#zj-growth-hud .zj-growth-banner{align-self:stretch;background:rgba(247,252,243,.94);border:1px solid #d6e6d8;border-radius:16px;padding:12px 16px;box-shadow:0 6px 26px #102f201a}
+#zj-growth-hud strong{font-size:17px;display:block}
+#zj-growth-hud span{display:block;font-size:13px;margin-top:5px;color:#385844;line-height:1.4}
+#zj-growth-hud button{pointer-events:auto;border:0;background:#216c4b;color:white;padding:14px 18px;border-radius:14px;font-size:17px;font-weight:800;min-height:50px;align-self:center;box-shadow:0 6px 20px #18362930}
+#zj-growth-hud small{align-self:center;color:#344b3d;background:#e8f1e4e8;border-radius:20px;padding:6px 12px;font-size:12px}
+</style>
+<div id="zj-growth-hud" role="region" aria-label="植物全螢幕生長觀察"><div class="zj-growth-banner"><strong id="zj-growth-hud-title">🌱 植物生長觀察</strong><span id="zj-growth-hud-desc">鏡頭會隨植物長高自動移動，您仍可拖曳旋轉與縮放。</span></div><small>手指拖動旋轉 · 雙指縮放 · 鏡頭自動跟隨</small><button id="zj-growth-exit" type="button">↩ 返回資源操作</button></div></body></html>
