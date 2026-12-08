@@ -5,12 +5,12 @@ root=pathlib.Path(__file__).resolve().parents[1]
 page=root/'index.html'
 html=page.read_text(encoding='utf-8')
 sha=os.environ.get('GITHUB_SHA','local-test')[:8]
-version='2.10.1'
-meta={'pwaVersion':version,'version':version,'build':sha,'releaseDate':'2026-12-09','gameContent':'正式模式需要實體 QR 植物卡；八張卡可重複印製，每局由日期與全體玩家共用局數重新排列','notes':['移除正式模式的手動輸入卡號與點選卡片入口','加入本機離線 QR 解碼，支援 iPhone Safari 及 Android 相機','新增八張可列印 QR 植物卡，卡面不印答案','保持模型測試獨立入口，真正 AR 圖卡追蹤仍未完成']}
+version='2.10.2'
+meta={'pwaVersion':version,'version':version,'build':sha,'releaseDate':'2026-12-09','gameContent':'八張無編號實體 QR 卡、每局六位數共用代碼重新洗牌、資源結算後自動進入全螢幕生長鏡頭','notes':['八張 QR 卡改成無 A～H、無編號、無植物名稱','老師產生六位數共用局碼，四位玩家輸入相同代碼，開新局即可重新洗牌','每次按資源結算，手機全螢幕切至植物生長畫面並自動追蹤','支援返回資源操作，模型測試與正式遊戲入口保持分離','QR 相機及生長畫面仍需 iPhone 與 Android 實機測試']}
 (root/'version.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf-8')
 
 # Insert controls in the actual HTML, not as a separate noninteractive screenshot.
-controls='''<section id="app-release" aria-label="遊戲更新" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 14px;padding:10px 12px;border-radius:12px;background:#eef5ee;color:#21513a;font-size:13px"><strong id="app-version">植物成長大富翁 V2.10.1</strong><button type="button" id="check-app-update" style="border:1px solid #6b9b81;color:#21513a;background:white;border-radius:9px;padding:9px 12px;font:inherit;min-height:42px">檢查更新</button><span id="app-update-status" role="status" aria-live="polite">有網路時自動檢查更新；離線仍可遊玩。</span></section>'''
+controls='''<section id="app-release" aria-label="遊戲更新" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 14px;padding:10px 12px;border-radius:12px;background:#eef5ee;color:#21513a;font-size:13px"><strong id="app-version">植物成長大富翁 V2.10.2</strong><button type="button" id="check-app-update" style="border:1px solid #6b9b81;color:#21513a;background:white;border-radius:9px;padding:9px 12px;font:inherit;min-height:42px">檢查更新</button><span id="app-update-status" role="status" aria-live="polite">有網路時自動檢查更新；離線仍可遊玩。</span></section>'''
 html=html.replace('V1.3 · 手機生長試玩版','V2.10 · PWA 離線版',1)
 html=html.replace('V2.8 離線雙模式開發版','V2.10 離線版',1)
 html=html.replace('<main>',controls+'\n<main>',1)
