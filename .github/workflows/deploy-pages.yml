@@ -1,0 +1,38 @@
+name: Publish 植物成長大富翁 PWA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify game entry and PWA assets
+        shell: bash
+        run: |
+          test -s index.html || { echo "::error::Missing index.html — upload V2.9 game file to repository root"; exit 1; }
+          test -s sw.js
+          test -s manifest.webmanifest
+          test -s offline.html
+          test -s icons/icon-192.png || { echo "::error::Missing icons/icon-192.png"; exit 1; }
+          test -s icons/icon-512.png || { echo "::error::Missing icons/icon-512.png"; exit 1; }
+          test -s icons/apple-touch-icon.png || { echo "::error::Missing icons/apple-touch-icon.png"; exit 1; }
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
