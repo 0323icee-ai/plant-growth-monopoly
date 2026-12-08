@@ -12,7 +12,7 @@
 <section class="panel"><h2>怎麼確認真的更新成功？</h2><ol class="desc"><li>先連接網路，點「檢查並套用更新」。</li><li>確認「線上 PWA 版本」和「本機快取版本」相同。</li><li>返回遊戲測試植物、生長動畫與按鈕，再切飛航模式重新開啟，確認離線功能。</li></ol><p class="minor">注意：版本一致只代表快取已更新，不等於 3D、QR 或 AR 功能全部通過測試。</p></section></main>
 <script>
 const $=s=>document.querySelector(s);const EXPECTED='2.9.1';
-function localVersion(){return caches.keys().then(keys=>{let hits=keys.filter(k=>k.startsWith('plant-monopoly-v'));if(!hits.length)return '尚無離線快取';hits.sort();return hits[hits.length-1].replace('plant-monopoly-v','').replace(/^291-20261209$/,'2.9.1').replace(/^29-20261209$/,'2.9')})}
+function localVersion(){return caches.keys().then(keys=>{let hits=keys.filter(k=>k.startsWith('plant-monopoly-v'));if(!hits.length)return '尚無離線快取';hits.sort();return hits[hits.length-1].replace('plant-monopoly-v','').replace(/^292-20261209$/,'2.9.2').replace(/^291-20261209$/,'2.9.1').replace(/^29-20261209$/,'2.9')})}
 async function check(){let v=null;
  try{const r=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error(r.status);v=await r.json();$('#onlineVersion').textContent=v.pwaVersion;$('#releaseDate').textContent=v.releaseDate;$('#gameNote').textContent=v.gameContent;$('#changes').innerHTML='<ul>'+v.notes.map(n=>'<li>'+String(n).replaceAll('<','&lt;')+'</li>').join('')+'</ul>'}
  catch(e){$('#onlineVersion').textContent='無法連線確認';$('#changes').textContent='目前無法讀取線上更新紀錄，請確認網路。'}
