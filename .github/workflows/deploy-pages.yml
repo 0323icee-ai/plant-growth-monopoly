@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate missing PWA icons
         run: python3 scripts/generate_icons.py
+      - name: Prepare versioned game, camera follow and offline updates
+        run: python3 scripts/prepare_release.py
       - name: Verify game entry and PWA assets
         shell: bash
         run: |
