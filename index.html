@@ -383,12 +383,16 @@ let state=null, viewer=null, currentMotion=0, targetMotion=0, visibleWeather='cl
 let scannerStream=null, scannerLoop=null;
 let demoMode=false, demoSaved=null, demoPaused=false, fallback3d=false, demoTickLast=0, fallbackLastProgress=-1;
 const initial=()=>({stage:0,turn:0,bank:{sun:0,water:0,n:0,p:0,k:0},history:[],lastWeather:'無天氣',report:'開始培育！從實體棋盤取得資源後輸入。'});
-const cardCode=i=>'ZJ-PLANT-'+String(i+1).padStart(2,'0');
-const cardId=v=>{const m=String(v||'').trim().toUpperCase().match(/(?:ZJ-PLANT-)?0?([1-8])$/);return m?Number(m[1])-1:-1;};
+const qrTokens=['PGM-QR-K7N2A9','PGM-QR-X5D8R3','PGM-QR-P9H4T6','PGM-QR-M2Q7V5','PGM-QR-C6L9B4','PGM-QR-W8J3F2','PGM-QR-R4Y6K8','PGM-QR-T3P5Z7'];
+const cardCode=i=>'神秘植物卡 · 已掃描';
+const cardId=v=>{const s=String(v||'').trim().toUpperCase();const idx=qrTokens.indexOf(s);if(idx>=0)return idx;const old=s.match(/^ZJ-PLANT-0([1-8])$/);return old?Number(old[1])-1:-1;};
+function daySeed(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function shuffledSpecies(){let seed=(daySeed()*2654435761+Number($('round-number')?.value||1)*1000003)>>>0;const a=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const speciesForScannedCard=qrIndex=>shuffledSpecies()[qrIndex];
 function safeSave(){try{localStorage.setItem('zhijian-offline-v03',JSON.stringify(state));}catch(e){console.warn('儲存被限制',e)}}
 function loadSave(){try{const s=JSON.parse(localStorage.getItem('zhijian-offline-v03')||'null');if(s&&Number.isInteger(s.cardIndex)&&s.cardIndex>=0&&s.cardIndex<8&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<=4&&Number.isInteger(s.turn)&&s.turn>=0&&resourceKeys.every(k=>Number.isInteger(s.bank?.[k])&&s.bank[k]>=0)&&Array.isArray(s.history)){state=s;return true;}}catch(e){}return false}
-function makeCards(){for(let i=0;i<8;i++){const b=document.createElement('button');b.className='seedCard';b.innerHTML='<span>🔳 神秘植物</span><b>'+String(i+1).padStart(2,'0')+'</b><span>點擊開始培育</span>';b.onclick=()=>startGame(i);$('card-grid').append(b)}}
-function startGame(i){if(i<0||i>=8){$('welcome-error').textContent='請輸入 ZJ-PLANT-01 到 ZJ-PLANT-08，或選下方卡片。';return;}state={...initial(),cardIndex:i};safeSave();enterGame(true)}
+function makeCards(){/* 正式遊戲禁止點卡選擇，僅掃描實體 QR */}
+function startGame(i){if(i<0||i>=8){$('welcome-error').textContent='請掃描有效的實體 QR 卡。';return;}state={...initial(),cardIndex:i,qrVerified:true,round:Number($('round-number')?.value||1)};safeSave();enterGame(true)}
 function enterGame(resetViewer=false){$('welcome').hidden=true;$('game').hidden=false;show();if(!viewer) setup3D();else if(resetViewer) viewer.changeSpecies(plantKeys[state.cardIndex]);targetMotion=stagesProgress[state.stage];currentMotion=targetMotion;viewer?.setProgress(currentMotion);window.scrollTo({top:0,behavior:'instant'})}
 function drawFallback(progress=currentMotion){
  const box=$('fallback-2d');if(box.hidden||!state)return;
@@ -423,7 +427,7 @@ const weatherSymbols={none:'🌤️'};
 
 function show(){if(!state)return;
  const plant=PLANTS[plantKeys[state.cardIndex]],cost=plant.costs[state.stage];
- $('plant-title').textContent=demoMode?plant.name:(state.stage>=4?plant.name:'神秘植物');$('card-display').textContent=cardCode(state.cardIndex)+' · 名稱保密';
+ $('plant-title').textContent=demoMode?plant.name:(state.stage>=4?plant.name:'神秘植物');$('card-display').textContent=demoMode?'模型測試':(state.qrVerified?'QR 已驗證 · 名稱保密':'神秘種子');
  $('phase-badge').textContent=stageNames[state.stage];$('turn-display').textContent='我的第 '+state.turn+' 回合';$('stage-display').textContent=stageNames[state.stage];
  $('progress-display').textContent=state.stage+' / 4';$('stage-status').textContent=state.stage===4?'已完成培育！觀察花、果或種子辨認植物。':'收集足夠的指定資源，結算後才會升級，每回合最多一階。';
  $('stage-track').innerHTML=Array.from({length:4},(_,i)=>'<div class="node '+(i<state.stage?'on':'')+'"></div>').join('');
@@ -539,7 +543,7 @@ function bindDemoUI(){
  }
  requestAnimationFrame(tick);
 }
-function initUi(){makeCards();buildWeather();$('code-go').onclick=()=>startGame(cardId($('card-input').value));$('card-input').addEventListener('keydown',e=>{if(e.key==='Enter')startGame(cardId(e.target.value))});$('settle').onclick=settle;$('undo').onclick=undo;$('reveal').onclick=reveal;$('reset').onclick=()=>{if(confirm('確定要清除這台裝置的培育進度，重新抽卡嗎？')){state=null;try{localStorage.removeItem('zhijian-offline-v03')}catch(e){}$('game').hidden=true;$('welcome').hidden=false;window.scrollTo({top:0})}};$('view-fit').onclick=()=>viewer?.resetView();$('view-roots').onclick=()=>{observingRoots=!observingRoots;viewer?.showRoots(observingRoots);$('view-roots').setAttribute('aria-pressed',String(observingRoots));$('view-roots').textContent=observingRoots?'🌱 返回地表':'🔍 透視土壤'};$('scan-button').onclick=startScan;$('close-scanner').onclick=stopScan;updateWeatherPreview();if(loadSave())enterGame();}
+function initUi(){makeCards();buildWeather();$('code-go').disabled=true;$('card-input').disabled=true;$('settle').onclick=settle;$('undo').onclick=undo;$('reveal').onclick=reveal;$('reset').onclick=()=>{if(confirm('確定要清除這台裝置的培育進度，重新抽卡嗎？')){state=null;try{localStorage.removeItem('zhijian-offline-v03')}catch(e){}$('game').hidden=true;$('welcome').hidden=false;window.scrollTo({top:0})}};$('view-fit').onclick=()=>viewer?.resetView();$('view-roots').onclick=()=>{observingRoots=!observingRoots;viewer?.showRoots(observingRoots);$('view-roots').setAttribute('aria-pressed',String(observingRoots));$('view-roots').textContent=observingRoots?'🌱 返回地表':'🔍 透視土壤'};$('scan-button').onclick=startScan;$('close-scanner').onclick=stopScan;$('qr-photo').onchange=e=>{photoScan(e.target.files?.[0]);e.target.value='';};updateWeatherPreview();if(loadSave()&&state.qrVerified===true)enterGame();else state=null;}
 function setup3D(){
 let renderer, controls, plant, garden, soil, camera, scene, light, roots=false, currentSpecies=plantKeys[state.cardIndex];
 try{
