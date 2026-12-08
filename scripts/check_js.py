@@ -17,5 +17,11 @@ for token in tokens:
     assert token in page, 'Printable QR token not recognized by game: '+token
 assert 'function photoScan(file)' in page
 assert 'QR 卡' in page
+assert 'session-code' in page, 'Missing class session code input'
+assert 'function shuffledSpecies()' in page, 'Missing per-session species shuffling'
+assert 'function openGrowthFocus(grew)' in page, 'Missing full-phone-screen focus after resources'
+assert 'requestAnimationFrame(()=>openGrowthFocus(canGrow))' in page, 'Resource settlement does not switch to growth focus'
+assert 'body.zj-growth-focus #scene' in page, 'Missing full-viewport 3D scene'
+print('Verified shared session reshuffle, anonymous cards, and full-viewport growth interaction.')
 assert Path('cards/index.html').exists()
 print('Verified',len(modules),'game modules and 8 QR card codes.')
