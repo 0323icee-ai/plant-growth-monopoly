@@ -14,11 +14,11 @@ html=html.replace('<main>',controls+'\n<main>',1)
 
 # The previously shipped camera stops refitting forever after any drag/rotation.
 # Respect gestures briefly, then resume smooth auto-tracking, including after resource settlement.
-old="let cameraUserZoom=false;\n  controls.addEventListener('start',()=>{cameraUserZoom=true;});"
+old="let cameraUserZoom=false;\n controls.addEventListener('start',()=>{cameraUserZoom=true;});"
 new="let cameraUserZoom=false, cameraOverrideUntil=0;\n  controls.addEventListener('start',()=>{cameraUserZoom=true;cameraOverrideUntil=performance.now()+2800;});"
 if old not in html: raise SystemExit('Camera gesture anchor missing: do not deploy an unpatched game')
 html=html.replace(old,new,1)
-old="function followGrowth(progress,dt){\n   const f=desiredFrame(progress),alpha=1-Math.exp(-Math.max(.001,dt)*6);"
+old="function followGrowth(progress,dt){\n  const f=desiredFrame(progress),alpha=1-Math.exp(-Math.max(.001,dt)*6);"
 new="function followGrowth(progress,dt){\n   if(cameraUserZoom && performance.now()>cameraOverrideUntil)cameraUserZoom=false;\n   const f=desiredFrame(progress),alpha=1-Math.exp(-Math.max(.001,dt)*6);"
 if old not in html: raise SystemExit('Growth follow anchor missing')
 html=html.replace(old,new,1)
