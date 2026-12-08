@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Generate missing PWA icons
+        run: python3 scripts/generate_icons.py
       - name: Verify game entry and PWA assets
         shell: bash
         run: |
