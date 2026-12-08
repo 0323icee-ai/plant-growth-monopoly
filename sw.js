@@ -1,2 +1,56 @@
-/* 植物成長大富翁 V2.9 */
-const VERSION="v29-20261209";const CACHE='plant-monopoly-'+VERSION;const PRECACHE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./offline.html'];self.addEventListener('install',e=>{e.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(PRECACHE);await self.skipWaiting()})());});self.addEventListener('activate',e=>{e.waitUntil((async()=>{const names=await caches.keys();await Promise.all(names.filter(n=>n.startsWith('plant-monopoly-')&&n!==CACHE).map(n=>caches.delete(n)));await self.clients.claim()})());});self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const url=new URL(r.url);if(url.origin!==self.location.origin)return;if(r.mode==='navigate'){e.respondWith((async()=>{const cache=await caches.open(CACHE);const cached=await cache.match('./index.html');return cached||fetch(r).catch(()=>cache.match('./offline.html'))})());return;}e.respondWith((async()=>{const cache=await caches.open(CACHE);const found=await cache.match(r);return found||fetch(r).then(response=>{if(response.ok)cache.put(r,response.clone());return response})})());});
+/* 植物成長大富翁 PWA 2.9.1：網路優先更新、離線備援 */
+const VERSION='v291-20261209';
+const CACHE='plant-monopoly-'+VERSION;
+const PRECACHE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./offline.html','./version.html','./version.json'];
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE);
+    await cache.addAll(PRECACHE);
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const names=await caches.keys();
+    await Promise.all(names.filter(x=>x.startsWith('plant-monopoly-')&&x!==CACHE).map(x=>caches.delete(x)));
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET')return;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin)return;
+  if(request.mode==='navigate'){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      try{
+        const response=await fetch(request);
+        if(response.ok)await cache.put(request,response.clone());
+        return response;
+      }catch{
+        const cached=await cache.match(request);
+        if(cached)return cached;
+        if(url.pathname.endsWith('/')||url.pathname.endsWith('/index.html')){
+          return (await cache.match('./index.html'))||(await cache.match('./offline.html'));
+        }
+        return (await cache.match('./offline.html'))||Response.error();
+      }
+    })());
+    return;
+  }
+  if(url.pathname.endsWith('/version.json')){
+    event.respondWith(fetch(request).catch(()=>caches.match(request)));
+    return;
+  }
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(request);
+    if(cached)return cached;
+    try{
+      const network=await fetch(request);
+      if(network.ok)await cache.put(request,network.clone());
+      return network;
+    }catch{return Response.error()}
+  })());
+});
