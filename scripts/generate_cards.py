@@ -1,6 +1,5 @@
 """產生《植物成長大富翁》八張不透露植物名稱的實體 QR 卡。需 qrcode==8.2。"""
 from pathlib import Path
-from html import escape
 import qrcode
 from qrcode.image.svg import SvgPathImage
 
@@ -22,7 +21,7 @@ for i,payload in enumerate(CARDS):
     qr.add_data(payload); qr.make(fit=True)
     name=f"card-{i+1:02}.svg"
     qr.make_image(image_factory=SvgPathImage).save(out/name)
-    tiles.append(f'<div class="tile"><div class="brand">植物成長大富翁</div><div class="cardno">神秘植物卡 {chr(65+i)}</div><img alt="植物卡 {chr(65+i)} 的 QR 碼" src="{name}"><p>掃碼開始培育</p></div>')
+    tiles.append(f'<div class="tile"><div class="brand">植物成長大富翁</div><div class="cardno">神秘植物</div><img alt="神秘植物 QR 碼" src="{name}"><p>掃描 QR 解開生長秘密</p></div>')
 html="""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>植物成長大富翁｜八張 QR 植物卡</title><style>
 *{box-sizing:border-box}body{margin:0;background:#eef4eb;font-family:system-ui,-apple-system,sans-serif;color:#193c30}
@@ -34,8 +33,8 @@ button{border:0;background:#216745;color:white;padding:12px 24px;border-radius:1
 @media(max-width:750px){.sheet{width:100%;padding:12px;gap:8px}.tile{min-height:160px}.tile img{height:110px;width:110px}.brand{font-size:11px}.cardno{font-size:15px}}
 @media print{@page{size:A4;margin:0}body{background:white}header{display:none}.sheet{margin:0;width:210mm;height:297mm;padding:8mm;gap:5mm}.tile{min-height:60mm}}
 </style></head><body><header><h1>植物成長大富翁｜8 張實體 QR 卡</h1>
-<p>列印後剪成八張卡，背面不要標註植物名稱。八張 QR 代碼固定，但在遊戲中根據「日期＋老師宣布的局數」重新排列植物對應。四位玩家必須選同一局數，且抽不同卡，才能保證植物不重複。</p>
-<button onclick="window.print()">列印八張 QR 植物卡</button><p>使用 A4 紙列印，建議 100% 比例。QR 是遊戲識別碼，不需要連網掃描，請由《植物成長大富翁》PWA 內的掃碼按鈕開啟相機。</p>
+<p>列印後剪成八張卡，背面不要標註植物名稱。卡片正面和背面都不印任何編號、字母或植物名稱。每次開始新局，先由老師在遊戲中產生一組六位數共用局碼，四位學生都輸入同一局碼後各掃一張不同的卡。植物分配由共用局碼重新洗牌，學生不能用固定卡片推測答案。</p>
+<button onclick="window.print()">列印八張 QR 植物卡</button><p>使用 A4 紙列印，建議 100% 比例。QR 是離線遊戲識別碼，不需要連網掃描，請由《植物成長大富翁》PWA 內的掃碼按鈕開啟相機。</p>
 </header><div class="sheet">"""+''.join(tiles)+"""</div></body></html>"""
 (out/"index.html").write_text(html,encoding="utf-8")
 print("Generated",len(CARDS),"QR SVG cards and printable index")
