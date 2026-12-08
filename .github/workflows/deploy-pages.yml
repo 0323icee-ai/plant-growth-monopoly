@@ -26,6 +26,8 @@ jobs:
           python3 scripts/generate_cards.py
       - name: Prepare versioned game, camera follow and offline updates
         run: python3 scripts/prepare_release.py
+      - name: Validate JavaScript modules and eight QR cards
+        run: python3 scripts/check_js.py
       - name: Verify game entry and PWA assets
         shell: bash
         run: |
