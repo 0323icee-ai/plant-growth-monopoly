@@ -621,8 +621,59 @@ try{
  viewer={changeSpecies,resetView,showRoots,setWeather,setProgress};
 }catch(e){console.error(e);$('render-message').textContent='此瀏覽器未能啟用 WebGL 3D，以下為簡易 2D 示意，可繼續測試資源與天氣結算。';$('fallback-2d').hidden=false;fallback3d=true;drawFallback(currentMotion);viewer={changeSpecies(){},resetView(){},showRoots(){},setWeather(){},setProgress(){}};}
 }
-async function startScan(){if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){$('welcome-error').textContent='此瀏覽器不支援 QR 即時掃描，請輸入卡號。';return;}try{const detector=new BarcodeDetector({formats:['qr_code']});scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('scanner-video').srcObject=scannerStream;$('scanner-modal').hidden=false;$('scanner-status').textContent='鏡頭已開啟，請對準植物卡 QR Code。';let running=true;scannerLoop={stop(){running=false}};async function loop(){if(!running)return;try{const codes=await detector.detect($('scanner-video'));for(const c of codes){const i=cardId(c.rawValue);if(i>=0){stopScan();startGame(i);return;}}}catch(e){}requestAnimationFrame(loop)}requestAnimationFrame(loop);}catch(e){$('welcome-error').textContent='鏡頭無法啟動（可能是權限、檔案模式或瀏覽器限制），請改用卡號輸入。';stopScan();}}
-function stopScan(){scannerLoop?.stop();scannerLoop=null;scannerStream?.getTracks().forEach(track=>track.stop());scannerStream=null;$('scanner-video').srcObject=null;$('scanner-modal').hidden=true;}
+async function startScan(){
+ $('welcome-error').textContent='';
+ $('scanner-modal').hidden=false;
+ if(!navigator.mediaDevices?.getUserMedia){$('scanner-status').textContent='此裝置無法即時開啟相機；請用下方的拍照辨識實體 QR 卡。';return}
+ const video=$('scanner-video'),canvas=$('scanner-canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ try{
+  scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:960},height:{ideal:720}},audio:false});
+  video.srcObject=scannerStream;
+  await video.play();
+  $('scanner-status').textContent='鏡頭已開啟，請將植物 QR 卡放在中央。';
+  let active=true,last=0,invalidNotice=false;
+  scannerLoop={stop(){active=false}};
+  let detector=null;
+  if(typeof window.jsQR!=='function'&&'BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
+  async function loop(time){
+   if(!active)return;
+   if(time-last>=180&&video.readyState>=2){
+    last=time;
+    try{
+     const w=video.videoWidth,h=video.videoHeight,scale=Math.min(1,680/Math.max(w,h));
+     canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));ctx.drawImage(video,0,0,canvas.width,canvas.height);
+     let decoded=null;
+     if(typeof window.jsQR==='function'){const pix=ctx.getImageData(0,0,canvas.width,canvas.height);decoded=window.jsQR(pix.data,canvas.width,canvas.height,{inversionAttempts:'attemptBoth'})?.data||null}
+     else if(detector){decoded=(await detector.detect(canvas))[0]?.rawValue||null}
+     if(decoded){const card=cardId(decoded);if(card>=0){stopScan();startGame(speciesForScannedCard(card));return}if(!invalidNotice){$('scanner-status').textContent='此 QR 碼不是遊戲的八張植物卡，請更換。';invalidNotice=true}}
+    }catch(e){console.warn('QR decoding error',e)}
+   }
+   if(active)requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+ }catch(err){$('scanner-status').textContent='相機無法啟動：請允許權限，或用下方拍照辨識 QR 卡。';console.warn('Camera unavailable',err)}
+}
+function stopScan(){
+ scannerLoop?.stop();scannerLoop=null;
+ scannerStream?.getTracks().forEach(track=>track.stop());scannerStream=null;
+ $('scanner-video').srcObject=null;$('scanner-modal').hidden=true;
+}
+async function photoScan(file){
+ if(!file)return;
+ const canvas=$('scanner-canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+ try{
+  const img=await createImageBitmap(file);
+  const scale=Math.min(1,1200/Math.max(img.width,img.height));
+  canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close();
+  if(typeof window.jsQR!=='function')throw Error('QR 解碼功能尚未載入');
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+  const result=window.jsQR(pixels.data,canvas.width,canvas.height,{inversionAttempts:'attemptBoth'});
+  const card=cardId(result?.data);
+  if(card<0)throw Error('沒有找到有效植物 QR 碼');
+  stopScan();startGame(speciesForScannedCard(card));
+ }catch(err){$('scanner-status').textContent='QR 碼辨識失敗：請對焦後拍攝完整 QR 方框。';console.warn('Photo QR decoding',err)}
+}
 // V0.2 stepper buttons: keyboard and mouse/touch both supported. No network or third-party widget.
 function setupResourceSteppers(){
  const form=$('resform');
