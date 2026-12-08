@@ -20,6 +20,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate missing PWA icons
         run: python3 scripts/generate_icons.py
+      - name: Generate eight printable QR plant cards
+        run: |
+          python3 -m pip install --user qrcode==8.2
+          python3 scripts/generate_cards.py
       - name: Prepare versioned game, camera follow and offline updates
         run: python3 scripts/prepare_release.py
       - name: Verify game entry and PWA assets
@@ -29,6 +33,10 @@ jobs:
           test -s sw.js
           test -s manifest.webmanifest
           test -s offline.html
+          test -s vendor/jsQR.js
+          test -s cards/index.html
+          test -s cards/card-01.svg
+          test -s cards/card-08.svg
           test -s icons/icon-192.png || { echo "::error::Missing icons/icon-192.png"; exit 1; }
           test -s icons/icon-512.png || { echo "::error::Missing icons/icon-512.png"; exit 1; }
           test -s icons/apple-touch-icon.png || { echo "::error::Missing icons/apple-touch-icon.png"; exit 1; }
