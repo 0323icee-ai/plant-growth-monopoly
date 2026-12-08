@@ -1,0 +1,12 @@
+{
+  "app": "植物成長大富翁",
+  "pwaVersion": "2.9.1",
+  "releaseDate": "2026-12-09",
+  "gameContent": "V2.9 PWA 包裝版（部分頁面仍顯示 V1.3 舊文案）",
+  "notes": [
+    "GitHub Pages 版本檢查頁",
+    "改善新版遊戲載入及離線快取更新",
+    "尚未完成離線 QR 相機與真實 AR 圖卡追蹤"
+  ],
+  "status": "測試版"
+}
