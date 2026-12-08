@@ -5,11 +5,12 @@ root=pathlib.Path(__file__).resolve().parents[1]
 page=root/'index.html'
 html=page.read_text(encoding='utf-8')
 sha=os.environ.get('GITHUB_SHA','local-test')[:8]
-version='2.10.0'
-(root/'version.json').write_text(json.dumps({'version':version,'build':sha},ensure_ascii=False),encoding='utf-8')
+version='2.10.1'
+meta={'pwaVersion':version,'version':version,'build':sha,'releaseDate':'2026-12-09','gameContent':'正式模式需要實體 QR 植物卡；八張卡可重複印製，每局由日期與全體玩家共用局數重新排列','notes':['移除正式模式的手動輸入卡號與點選卡片入口','加入本機離線 QR 解碼，支援 iPhone Safari 及 Android 相機','新增八張可列印 QR 植物卡，卡面不印答案','保持模型測試獨立入口，真正 AR 圖卡追蹤仍未完成']}
+(root/'version.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf-8')
 
 # Insert controls in the actual HTML, not as a separate noninteractive screenshot.
-controls='''<section id="app-release" aria-label="遊戲更新" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 14px;padding:10px 12px;border-radius:12px;background:#eef5ee;color:#21513a;font-size:13px"><strong id="app-version">植物成長大富翁 V2.10.0</strong><button type="button" id="check-app-update" style="border:1px solid #6b9b81;color:#21513a;background:white;border-radius:9px;padding:9px 12px;font:inherit;min-height:42px">檢查更新</button><span id="app-update-status" role="status" aria-live="polite">有網路時自動檢查更新；離線仍可遊玩。</span></section>'''
+controls='''<section id="app-release" aria-label="遊戲更新" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 14px;padding:10px 12px;border-radius:12px;background:#eef5ee;color:#21513a;font-size:13px"><strong id="app-version">植物成長大富翁 V2.10.1</strong><button type="button" id="check-app-update" style="border:1px solid #6b9b81;color:#21513a;background:white;border-radius:9px;padding:9px 12px;font:inherit;min-height:42px">檢查更新</button><span id="app-update-status" role="status" aria-live="polite">有網路時自動檢查更新；離線仍可遊玩。</span></section>'''
 html=html.replace('V1.3 · 手機生長試玩版','V2.10 · PWA 離線版',1)
 html=html.replace('V2.8 離線雙模式開發版','V2.10 離線版',1)
 html=html.replace('<main>',controls+'\n<main>',1)
@@ -75,19 +76,31 @@ window.addEventListener('load',()=>{setTimeout(()=>check(false),1500)});
 })();
 </script>'''.replace('__BUILD__',json.dumps(sha)).replace('__VERSION__',json.dumps(version))
 html=html.replace('</body>',ui_js+'</body>',1)
+html=html.replace('</head>','<style>body.zj-home-active #app-release{display:none!important}</style></head>',1)
 # Only inject once in deploy build; refuse double-injection.
 page.write_text(html,encoding='utf-8')
 
 # Unique worker byte content on EVERY deploy ensures updated offline cache on both iOS/Android.
 worker='''const CACHE='plant-monopoly-__BUILD__';
-const FILES=['./','./index.html','./version.json','./manifest.webmanifest','./offline.html','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
-self.addEventListener('install',event=>{event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES)})())});
+const FILES=['./','./index.html','./version.html','./version.json','./manifest.webmanifest','./offline.html','./vendor/jsQR.js','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./cards/index.html','./cards/card-01.svg','./cards/card-02.svg','./cards/card-03.svg','./cards/card-04.svg','./cards/card-05.svg','./cards/card-06.svg','./cards/card-07.svg','./cards/card-08.svg'];
+self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES);await self.skipWaiting()})()));
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
-self.addEventListener('activate',event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('plant-monopoly-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})())});
-self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET')return;const url=new URL(req.url);if(url.origin!==self.location.origin)return;
+self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('plant-monopoly-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
+self.addEventListener('fetch',event=>{
+ const req=event.request;if(req.method!=='GET')return;
+ const url=new URL(req.url);if(url.origin!==self.location.origin)return;
  if(url.pathname.endsWith('/version.json')){event.respondWith(fetch(req).catch(()=>caches.match('./version.json')));return}
- if(req.mode==='navigate'){event.respondWith((async()=>{const c=await caches.open(CACHE);return await c.match('./index.html')||fetch(req).catch(()=>c.match('./offline.html'))})());return}
- event.respondWith((async()=>{const c=await caches.open(CACHE);const cached=await c.match(req);if(cached)return cached;return fetch(req).then(r=>{if(r.ok)c.put(req,r.clone());return r})})())});
+ if(req.mode==='navigate'){event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  try{const net=await fetch(req);if(net.ok)await cache.put(req,net.clone());return net}
+  catch{const found=await cache.match(req);if(found)return found;
+   if(url.pathname.endsWith('/')||url.pathname.endsWith('/index.html'))return(await cache.match('./index.html'))||(await cache.match('./offline.html'));
+   return(await cache.match('./offline.html'))||Response.error()}
+ })());return}
+ event.respondWith((async()=>{const cache=await caches.open(CACHE);const hit=await cache.match(req);if(hit)return hit;
+  try{const net=await fetch(req);if(net.ok)await cache.put(req,net.clone());return net}catch{return Response.error()}
+ })())
+});
 '''.replace('__BUILD__',sha)
 (root/'sw.js').write_text(worker,encoding='utf-8')
 print('Prepared V'+version,sha,'size',page.stat().st_size)
