@@ -392,7 +392,7 @@ let demoMode=false, demoSaved=null, demoPaused=false, fallback3d=false, demoTick
 const initial=()=>({stage:0,turn:0,bank:{sun:0,water:0,n:0,p:0,k:0},history:[],lastWeather:'無天氣',report:'開始培育！從實體棋盤取得資源後輸入。'});
 const qrTokens=['PGM-QR-K7N2A9','PGM-QR-X5D8R3','PGM-QR-P9H4T6','PGM-QR-M2Q7V5','PGM-QR-C6L9B4','PGM-QR-W8J3F2','PGM-QR-R4Y6K8','PGM-QR-T3P5Z7'];
 const cardCode=i=>'神秘植物卡 · 已掃描';
-const cardId=v=>{const s=String(v||'').trim().toUpperCase();const idx=qrTokens.indexOf(s);if(idx>=0)return idx;const old=s.match(/^ZJ-PLANT-0([1-8])$/);return old?Number(old[1])-1:-1;};
+const cardId=v=>qrTokens.indexOf(String(v||'').trim().toUpperCase());
 function sessionCode(){return String($('session-code')?.value||'').trim()}
 function validSession(){return /^[0-9]{6}$/.test(sessionCode())}
 function shuffledSpecies(){let seed=(Number(sessionCode())^0x9e3779b9)>>>0;const a=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
