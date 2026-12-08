@@ -10,7 +10,7 @@ version='2.10.0'
 
 # Insert controls in the actual HTML, not as a separate noninteractive screenshot.
 controls='''<section id="app-release" aria-label="遊戲更新" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 14px;padding:10px 12px;border-radius:12px;background:#eef5ee;color:#21513a;font-size:13px"><strong id="app-version">植物成長大富翁 V2.10.0</strong><button type="button" id="check-app-update" style="border:1px solid #6b9b81;color:#21513a;background:white;border-radius:9px;padding:9px 12px;font:inherit;min-height:42px">檢查更新</button><span id="app-update-status" role="status" aria-live="polite">有網路時自動檢查更新；離線仍可遊玩。</span></section>'''
-html=html.replace('<main>',controls+'\n<main>',1)
+html=html.replace('V1.3 · 手機生長試玩版','V2.10 · PWA 離線版',1)\nhtml=html.replace('V2.8 離線雙模式開發版','V2.10 離線版',1)\nhtml=html.replace('<main>',controls+'\n<main>',1)
 
 # The previously shipped camera stops refitting forever after any drag/rotation.
 # Respect gestures briefly, then resume smooth auto-tracking, including after resource settlement.
