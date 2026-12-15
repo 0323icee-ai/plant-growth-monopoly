@@ -1,5 +1,5 @@
-/* 植物成長大富翁 PWA 3.1.0：網路優先更新、離線備援 */
-const VERSION='v310-20261216';
+/* 植物成長大富翁 PWA 3.2.0：網路優先更新、離線備援 */
+const VERSION='v320-20261216';
 const CACHE='plant-monopoly-'+VERSION;
 const PRECACHE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./offline.html','./version.html','./version.json','./vendor/jsQR.js'];
 self.addEventListener('install',event=>{
