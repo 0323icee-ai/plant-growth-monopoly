@@ -1,7 +1,7 @@
-/* 植物成長大富翁 PWA 4.0.0：網路優先更新、離線備援 */
-const VERSION='v400-20261216';
+/* 植物成長大富翁 PWA 4.1.0：網路優先更新、離線備援 */
+const VERSION='v410-20261216';
 const CACHE='plant-monopoly-'+VERSION;
-const PRECACHE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./offline.html','./version.html','./version.json','./vendor/jsQR.js','./ar/board-target.js'];
+const PRECACHE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./offline.html','./version.html','./version.json','./vendor/jsQR.js'];
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
@@ -20,7 +20,7 @@ self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET')return;
   const url=new URL(request.url);
-  if(url.origin!==self.location.origin){if(url.origin==='https://cdn.jsdelivr.net'&&url.pathname.startsWith('/npm/mind-ar@1.2.5/')){event.respondWith((async()=>{const cache=await caches.open('pgm-mind-runtime-1.2.5');const saved=await cache.match(request);if(saved)return saved;const res=await fetch(request);if(res.ok)await cache.put(request,res.clone());return res})());}return;}
+  if(url.origin!==self.location.origin)return;
   if(request.mode==='navigate'){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);
