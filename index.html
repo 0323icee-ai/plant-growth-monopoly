@@ -325,7 +325,7 @@ body{overflow-x:hidden}
  <div class="zj-logo">🌱</div><h1>植物成長大富翁</h1><p>觀察植物・探索生長</p>
  <div class="zj-mode-card"><div class="zj-mode-heading">🔬 模型測試 <small>開發測試</small></div><p>選擇八種植物，自由檢查生長、旋轉、縮放與天氣效果。</p><button id="zj-test" type="button">進入模型測試</button></div>
  <div class="zj-mode-card"><div class="zj-mode-heading">🎲 開始遊戲 <small>教學遊玩</small></div><p>使用實體植物 QR 卡掃描後開始培育神秘植物。</p><button id="zj-play" type="button">開始遊戲</button></div>
- <details id="zj-rule-details" class="zj-rules"><summary>📖 遊戲規則與操作說明</summary><div class="zj-rules-body"><p><strong>模型測試：</strong>自行選擇八種植物，測試生長、旋轉、縮放及天氣效果；這裡可以看見植物名稱。</p><p><strong>開始遊戲：</strong>離線模式直接掃固定 QR 卡；連網隨機模式可使用共同局碼洗牌，但不是同步房間。</p><p><strong>資源與天氣：</strong>根據實體卡牌結算陽光、水分、氮、磷、鉀；共同天氣卡由每位玩家自行在手機選擇相同事件。</p><p><strong>離線使用：</strong>首次需連網開啟並快取，之後可以嘗試飛航模式；手機系統可能清除快取。</p><p class="zj-rules-limitation">目前為測試版：相機掃 QR 尚待實機驗證，尚非真正 AR 圖卡追蹤。</p><a href="./version.html">查看版本與更新紀錄</a></div></details>
+ <details id="zj-rule-details" class="zj-rules"><summary>📖 遊戲規則與操作說明</summary><div class="zj-rules-body"><p><strong>模型測試：</strong>自行選擇八種植物，測試生長、旋轉、縮放及天氣效果；這裡可以看見植物名稱。</p><p><strong>開始遊戲：</strong>離線模式直接掃固定 QR 卡；連網隨機模式可使用共同局碼洗牌，但不是同步房間。</p><p><strong>資源與天氣：</strong>根據實體卡牌結算陽光、水分、氮、磷、鉀；共同天氣卡由每位玩家自行在手機選擇相同事件。</p><p><strong>離線使用：</strong>首次需連網開啟並快取，之後可以嘗試飛航模式；手機系統可能清除快取。</p><p class="zj-rules-limitation">目前為 AR 定位測試版：須使用棋盤專用定位 QR，尚待 iPhone 和 Android 實機驗證。</p><a href="./version.html">查看版本與更新紀錄</a></div></details>
  <p class="zj-offline">📴 本機離線運行・單機獨立・免遠端遊戲伺服器</p>
  <p class="zj-build">PWA 3.0.0 · 棋盤 AR 定位測試</p>
  </section><div id="zj-back" class="zj-back" hidden><button id="zj-home-button" type="button">⌂ 返回首頁</button><span id="zj-current-mode"></span></div><section class="intro" id="welcome" hidden><div class="tagline">8 種植物的原有分段生長動畫 · 最新成熟外觀對照</div><h1>掃描神秘植物卡</h1><p>離線模式直接掃描固定植物卡，不需局碼。連網隨機模式則使用共同局碼洗牌；目前不提供跨手機同步房間。</p><div class="stepper"><span class="pill">① 抽植物卡</span><span class="pill">② 走實體棋盤</span><span class="pill">③ 輸入資源</span><span class="pill">④ 觀察成長</span></div><div class="cards" id="card-grid" hidden></div>
@@ -525,7 +525,7 @@ function switchDemo(enabled){
  if(enabled){
   demoSaved=state?JSON.parse(JSON.stringify(state)):null;
   if(!state){state={...initial(),cardIndex:0};enterGame(true)}
-  demoMode=true;
+  demoMode=true;$('game').hidden=false;$('welcome').hidden=true;
   $('demo-panel').hidden=false;$('demo-toggle').textContent='🎮 返回資源培育';
   $('teacher-status').textContent='自由試玩模式 · 不會消耗遊戲資源';
   $('demo-species').value=plantKeys[state.cardIndex];
@@ -574,7 +574,7 @@ function bindDemoUI(){
  }
  requestAnimationFrame(tick);
 }
-function initUi(){makeCards();buildWeather();$('code-go').disabled=true;$('card-input').disabled=true;$('settle').onclick=settle;$('undo').onclick=undo;$('reveal').onclick=reveal;$('reset').onclick=()=>{if(confirm('確定要清除這台裝置的培育進度，重新抽卡嗎？')){state=null;try{localStorage.removeItem('zhijian-offline-v03')}catch(e){}$('game').hidden=true;$('welcome').hidden=false;window.scrollTo({top:0})}};$('view-fit').onclick=()=>viewer?.resetView();$('view-roots').onclick=()=>{observingRoots=!observingRoots;viewer?.showRoots(observingRoots);$('view-roots').setAttribute('aria-pressed',String(observingRoots));$('view-roots').textContent=observingRoots?'🌱 返回地表':'🔍 透視土壤'};$('generate-session').onclick=generateSession;$('scan-button').onclick=startScan;$('scan-button').disabled=false;$('zj-scan-mode').onchange=()=>{$('zj-random-controls').hidden=$('zj-scan-mode').value!=='random';$('welcome-error').textContent='';};window.addEventListener('pagehide',stopScan);document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('scanner-modal').hidden)stopScan()});$('close-scanner').onclick=stopScan;$('qr-photo').onchange=e=>{photoScan(e.target.files?.[0]);e.target.value='';};updateWeatherPreview();if(loadSave()&&state.qrVerified===true)enterGame();else state=null;}
+function initUi(){makeCards();buildWeather();$('code-go').disabled=true;$('card-input').disabled=true;$('settle').onclick=settle;$('undo').onclick=undo;$('reveal').onclick=reveal;$('reset').onclick=()=>{if(confirm('確定要清除這台裝置的培育進度，重新抽卡嗎？')){state=null;try{localStorage.removeItem('zhijian-offline-v03')}catch(e){}$('game').hidden=true;$('welcome').hidden=false;window.scrollTo({top:0})}};$('view-fit').onclick=()=>viewer?.resetView();$('view-roots').onclick=()=>{observingRoots=!observingRoots;viewer?.showRoots(observingRoots);$('view-roots').setAttribute('aria-pressed',String(observingRoots));$('view-roots').textContent=observingRoots?'🌱 返回地表':'🔍 透視土壤'};$('generate-session').onclick=generateSession;$('scan-button').onclick=startScan;$('scan-button').disabled=false;$('zj-scan-mode').onchange=()=>{$('zj-random-controls').hidden=$('zj-scan-mode').value!=='random';$('welcome-error').textContent='';};window.addEventListener('pagehide',stopScan);document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('scanner-modal').hidden)stopScan()});$('close-scanner').onclick=stopScan;$('qr-photo').onchange=e=>{photoScan(e.target.files?.[0]);e.target.value='';};updateWeatherPreview();if(loadSave()&&state.qrVerified===true){/* 保留儲存，但由首頁選擇正式模式後重新進入 */}else state=null;}
 function setup3D(){
 let renderer, controls, plant, garden, soil, camera, scene, light, roots=false, currentSpecies=plantKeys[state.cardIndex];
 try{
@@ -612,7 +612,8 @@ try{
   }
  }
  function resetView(){
-  cameraUserZoom=false;
+  if(holder.parentElement.classList.contains('zj-ar-active'))return;
+  camera.fov=41;camera.updateProjectionMatrix();cameraUserZoom=false;
   const f=desiredFrame(currentMotion),length=f.d*f.aspectFactor;
   controls.target.set(0,f.y,0);
   camera.position.set(length*.40,f.y+(roots?length*.17:length*.52),length*(roots?.93:.84));
@@ -648,9 +649,9 @@ try{
  function setProgress(p){plant?.update(p,visibleWeather,0)}
  function resize(){const w=Math.max(1,holder.clientWidth),h=Math.max(1,holder.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(!holder.parentElement.classList.contains('zj-ar-active'))resetView()}
  new ResizeObserver(resize).observe(holder);resize();changeSpecies(currentSpecies);
- let last=performance.now();function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;const step=dt*18;currentMotion+=Math.max(-step,Math.min(step,targetMotion-currentMotion));plant?.update(currentMotion, ['typhoon','wind'].includes(visibleWeather)?'wind':['heat','drought'].includes(visibleWeather)?'heat':['rain','stormrain','humid'].includes(visibleWeather)?'rain':'clear',t/1000);if(!holder.parentElement.classList.contains('zj-ar-active')){followGrowth(currentMotion,dt);controls.update()}renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);$('render-message').textContent='3D 生長模型已載入，可旋轉縮放，鏡頭會跟隨生長（不是 AR 相機）。';
+ let last=performance.now();function frame(t){const dt=Math.min((t-last)/1000,.05);last=t;const step=dt*18;currentMotion+=Math.max(-step,Math.min(step,targetMotion-currentMotion));plant?.update(currentMotion, ['typhoon','wind'].includes(visibleWeather)?'wind':['heat','drought'].includes(visibleWeather)?'heat':['rain','stormrain','humid'].includes(visibleWeather)?'rain':'clear',t/1000);if(!holder.parentElement.classList.contains('zj-ar-active')){followGrowth(currentMotion,dt);controls.update()}renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);$('render-message').textContent='模型已載入。正式遊戲請開啟棋盤 AR 相機並對準定位碼。測試模式可自由旋轉模型。';
  viewer={changeSpecies,resetView,showRoots,setWeather,setProgress,stopAR};
- const arButton=document.createElement('button');arButton.type='button';arButton.id='zj-ar-toggle';arButton.textContent='開啟棋盤 AR 相機';$('render-message').before(arButton);
+ const arButton=document.createElement('button');arButton.type='button';arButton.id='zj-ar-toggle';arButton.textContent='開啟棋盤 AR 相機';holder.parentElement.before(arButton);
  const arStatus=document.createElement('p');arStatus.id='zj-ar-status';arStatus.setAttribute('role','status');arButton.after(arStatus);
  const video=document.createElement('video');video.muted=true;video.playsInline=true;video.autoplay=true;video.className='zj-ar-video';video.hidden=true;holder.before(video);
  const scanCanvas=document.createElement('canvas'),scanCtx=scanCanvas.getContext('2d',{willReadFrequently:true});
@@ -739,6 +740,7 @@ function setupResourceSteppers(){
    field.addEventListener('blur',()=>{if(field.value.trim()==='')field.value='0'});
  });
 }
+document.addEventListener('zj-resume-formal',()=>{if(state?.qrVerified&&!demoMode)enterGame(true)});
 document.addEventListener('zj-leave-mode',()=>{viewer?.stopAR?.();stopScan();if(demoMode)switchDemo(false);});
 setupResourceSteppers();
 bindDemoUI();
@@ -749,14 +751,14 @@ window.__ZJ_3D_RUNNING__=true;
 (function(){
  const get=id=>document.getElementById(id),home=get('zj-home'),welcome=get('welcome'),game=get('game'),back=get('zj-back');
  function navigate(mode){document.dispatchEvent(new Event('zj-leave-mode'));document.body.classList.remove("zj-home-active");document.body.classList.toggle("zj-qr-play",mode==="play");home.hidden=true;back.hidden=false;window.scrollTo(0,0);get('zj-current-mode').textContent=mode==='test'?'模型測試':'正式遊戲';
-  if(mode==='test'){welcome.hidden=true;get('quick-demo').click();}else{game.hidden=true;welcome.hidden=false;}}
+  if(mode==='test'){welcome.hidden=true;get('quick-demo').click();}else{game.hidden=true;welcome.hidden=false;document.dispatchEvent(new Event('zj-resume-formal'));}}
  get('zj-test').addEventListener('click',()=>navigate('test'));
  get('zj-play').addEventListener('click',()=>navigate('play'));
  get('zj-home-button').addEventListener('click',()=>{document.dispatchEvent(new Event('zj-leave-mode'));document.body.classList.remove('zj-growth-focus');welcome.hidden=true;game.hidden=true;back.hidden=true;home.hidden=false;document.body.classList.add('zj-home-active');document.body.classList.remove('zj-qr-play');window.scrollTo(0,0)});
  get('zj-header-rules')?.addEventListener('click',e=>{document.body.classList.add('zj-home-active');welcome.hidden=true;game.hidden=true;back.hidden=true;home.hidden=false;get('zj-rule-details').open=true;});
  // Existing V1.3 initialises independently; no network requests are made by this menu.
 })();
-</script><style>#zj-soil-note{font-size:12px;line-height:1.5;color:#49624e;background:#edf5e7;border:1px solid #cfe0c9;border-radius:10px;padding:10px;margin:12px auto;max-width:700px;text-align:center} .scene{background:linear-gradient(180deg,#cbd9d2 0%,#e5e7d7 42%,#d6c6a6 100%)}@media(max-width:600px){.scene{height:410px!important}}</style><div id="zj-soil-note">八種植物專屬土壤 V2.8：不同土色與高低起伏；鳳梨重新由種子和小芽開始。可自由旋轉、縮放、觀察生長；目前為離線 3D 模型測試，不是 AR 鏡頭追蹤。</div><style>.scene{background:linear-gradient(180deg,#dfebe2 0%,#e5e9dd 48%,#e9e0d4 100%)!important;}#zj-soil-note{background:#f3f6ed!important;border-color:#d9e3d1!important}</style><style>#gl-canvas{background:linear-gradient(180deg,#e4ede5,#ece9dd)!important}</style><div id="pwa-message" role="status" aria-live="polite"></div><script>
+</script><style>#zj-soil-note{font-size:12px;line-height:1.5;color:#49624e;background:#edf5e7;border:1px solid #cfe0c9;border-radius:10px;padding:10px;margin:12px auto;max-width:700px;text-align:center} .scene{background:linear-gradient(180deg,#cbd9d2 0%,#e5e7d7 42%,#d6c6a6 100%)}@media(max-width:600px){.scene{height:410px!important}}</style><div id="zj-soil-note">八種植物專屬土壤 V2.8：不同土色與高低起伏；鳳梨重新由種子和小芽開始。可自由旋轉、縮放、觀察生長；棋盤 AR 定位功能為測試版，請使用專用定位碼。</div><style>.scene{background:linear-gradient(180deg,#dfebe2 0%,#e5e9dd 48%,#e9e0d4 100%)!important;}#zj-soil-note{background:#f3f6ed!important;border-color:#d9e3d1!important}</style><style>#gl-canvas{background:linear-gradient(180deg,#e4ede5,#ece9dd)!important}</style><div id="pwa-message" role="status" aria-live="polite"></div><script>
 (function(){const box=document.querySelector('#pwa-message');let h;
 function message(s,seconds=4500){box.textContent=s;box.style.display='block';clearTimeout(h);if(seconds>0)h=setTimeout(()=>box.style.display='none',seconds)}
 if(!('serviceWorker' in navigator)){message('此瀏覽器不支援離線安裝，請改用 Safari 或 Chrome');return;}
@@ -781,4 +783,4 @@ body.zj-growth-focus #zj-growth-hud{display:flex;flex-direction:column;justify-c
 #zj-growth-hud button{pointer-events:auto;border:0;background:#216c4b;color:white;padding:14px 18px;border-radius:14px;font-size:17px;font-weight:800;min-height:50px;align-self:center;box-shadow:0 6px 20px #18362930}
 #zj-growth-hud small{align-self:center;color:#344b3d;background:#e8f1e4e8;border-radius:20px;padding:6px 12px;font-size:12px}
 </style>
-<div id="zj-growth-hud" role="region" aria-label="植物全螢幕生長觀察"><div class="zj-growth-banner"><strong id="zj-growth-hud-title">🌱 植物生長觀察</strong><span id="zj-growth-hud-desc">鏡頭會隨植物長高自動移動，您仍可拖曳旋轉與縮放。</span></div><small>手指拖動旋轉 · 雙指縮放 · 鏡頭自動跟隨</small><button id="zj-growth-exit" type="button">↩ 返回資源操作</button></div><style>body.zj-qr-play .teacher-bar,body.zj-qr-play #demo-fill,body.zj-qr-play #latest-grid,body.zj-qr-play #demo-panel{display:none!important}#zj-ar-toggle{display:block;width:calc(100% - 24px);margin:12px auto;padding:14px;background:#1b6845;color:white;border:0;border-radius:12px;font-weight:700}#zj-ar-status{padding:0 12px;font-size:14px}.zj-ar-active{position:relative!important;background:transparent!important}.zj-ar-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.zj-ar-video[hidden]{display:none!important}.zj-ar-active #gl-canvas{position:relative;z-index:1;background:transparent!important}.zj-ar-active #gl-canvas canvas{background:transparent!important}.zj-ar-active .v-ambience,.zj-ar-active .weather-sky{display:none!important}</style></body></html>
+<div id="zj-growth-hud" role="region" aria-label="植物全螢幕生長觀察"><div class="zj-growth-banner"><strong id="zj-growth-hud-title">🌱 植物生長觀察</strong><span id="zj-growth-hud-desc">鏡頭會隨植物長高自動移動，您仍可拖曳旋轉與縮放。</span></div><small>手指拖動旋轉 · 雙指縮放 · 鏡頭自動跟隨</small><button id="zj-growth-exit" type="button">↩ 返回資源操作</button></div><style>body.zj-qr-play #scene:not(.zj-ar-active) #gl-canvas,body.zj-qr-play #scene:not(.zj-ar-active) #fallback-2d{visibility:hidden!important}body.zj-qr-play #scene:not(.zj-ar-active)::after{content:'請開啟棋盤 AR 相機，對準中央定位碼';position:absolute;inset:0;display:grid;place-items:center;padding:18px;text-align:center;color:#285641;font-weight:700;pointer-events:none}body.zj-qr-play .teacher-bar,body.zj-qr-play #demo-fill,body.zj-qr-play #latest-grid,body.zj-qr-play #demo-panel{display:none!important}#zj-ar-toggle{display:block;width:calc(100% - 24px);margin:12px auto;padding:14px;background:#1b6845;color:white;border:0;border-radius:12px;font-weight:700}#zj-ar-status{padding:0 12px;font-size:14px}.zj-ar-active{position:relative!important;background:transparent!important}.zj-ar-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}.zj-ar-video[hidden]{display:none!important}.zj-ar-active #gl-canvas{position:relative;z-index:1;background:transparent!important}.zj-ar-active #gl-canvas canvas{background:transparent!important}.zj-ar-active .v-ambience,.zj-ar-active .weather-sky{display:none!important}</style></body></html>
