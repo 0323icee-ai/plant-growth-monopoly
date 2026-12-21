@@ -22,7 +22,7 @@ async function check(){
  $('#changes').innerHTML='<ul>'+((v.notes||[]).map(n=>'<li>'+String(n).replaceAll('<','&lt;')+'</li>').join(''))+'</ul>';
  }catch(e){$('#onlineVersion').textContent='無法連線確認';$('#changes').textContent='請確認網路後重新檢查'}
  try{
-  const cache=await localCache();$('#localVersion').textContent=cache?(cache==='plant-monopoly-build-20261221-cardicons'?'1.5':(v&&cache==='plant-monopoly-'+v.build?v.pwaVersion:'尚未更新')):'尚無離線快取';
+  const cache=await localCache();$('#localVersion').textContent=cache?(v&&cache==='plant-monopoly-'+v.build?v.pwaVersion:'尚未更新'):'尚無離線快取';
   const registered='serviceWorker' in navigator?await navigator.serviceWorker.getRegistration('./'):null;
   $('#swState').textContent=registered?'離線服務已註冊':'尚未偵測到離線服務';
   $('#compare').textContent=v?(cache==='plant-monopoly-'+v.build?'本機快取與線上最新發布一致（仍須測試遊戲功能）':'本機快取與線上發布尚未一致，請更新後重新檢查'):'尚未取得線上最新發布資訊';

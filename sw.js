@@ -1,5 +1,5 @@
 /* 植物成長大富翁 PWA 1.5：網路優先更新、離線備援 */
-const VERSION='build-20261221-cardicons';
+const VERSION='build-20261221-transparent-icons';
 const CACHE='plant-monopoly-'+VERSION;
 const PRECACHE=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./offline.html','./version.html','./version.json','./vendor/jsQR.js'];
 self.addEventListener('install',event=>{

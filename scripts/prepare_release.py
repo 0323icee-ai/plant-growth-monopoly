@@ -5,14 +5,14 @@ root=pathlib.Path(__file__).resolve().parents[1]
 page=root/'index.html'
 html=page.read_text(encoding='utf-8')
 sha=os.environ.get('GITHUB_SHA','local-test')[:8]
-version='2.10.2'
-meta={'pwaVersion':version,'version':version,'build':sha,'releaseDate':'2026-12-09','gameContent':'八張無編號實體 QR 卡、每局六位數共用代碼重新洗牌、資源結算後自動進入全螢幕生長鏡頭','notes':['八張 QR 卡改成無 A～H、無編號、無植物名稱','老師產生六位數共用局碼，四位玩家輸入相同代碼，開新局即可重新洗牌','每次按資源結算，手機全螢幕切至植物生長畫面並自動追蹤','支援返回資源操作，模型測試與正式遊戲入口保持分離','QR 相機及生長畫面仍需 iPhone 與 Android 實機測試']}
+meta=json.loads((root/'version.json').read_text(encoding='utf-8'))
+version=str(meta['pwaVersion'])
+meta.update({'pwaVersion':version,'version':version,'build':sha})
 (root/'version.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf-8')
 
 # Insert controls in the actual HTML, not as a separate noninteractive screenshot.
-controls='''<section id="app-release" aria-label="遊戲更新" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 14px;padding:10px 12px;border-radius:12px;background:#eef5ee;color:#21513a;font-size:13px"><strong id="app-version">植物成長大富翁 V2.10.2</strong><button type="button" id="check-app-update" style="border:1px solid #6b9b81;color:#21513a;background:white;border-radius:9px;padding:9px 12px;font:inherit;min-height:42px">檢查更新</button><span id="app-update-status" role="status" aria-live="polite">有網路時自動檢查更新；離線仍可遊玩。</span></section>'''
-html=html.replace('V1.3 · 手機生長試玩版','V2.10 · PWA 離線版',1)
-html=html.replace('V2.8 離線雙模式開發版','V2.10 離線版',1)
+controls='''<section id="app-release" aria-label="遊戲更新" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 14px;padding:10px 12px;border-radius:12px;background:#eef5ee;color:#21513a;font-size:13px"><strong id="app-version">植物成長大富翁 V__PUBLIC_VERSION__</strong><button type="button" id="check-app-update" style="border:1px solid #6b9b81;color:#21513a;background:white;border-radius:9px;padding:9px 12px;font:inherit;min-height:42px">檢查更新</button><span id="app-update-status" role="status" aria-live="polite">有網路時自動檢查更新；離線仍可遊玩。</span></section>'''
+controls=controls.replace('__PUBLIC_VERSION__',version)
 html=html.replace('<main>',controls+'\n<main>',1)
 
 # The previously shipped camera stops refitting forever after any drag/rotation.
@@ -35,7 +35,7 @@ ui_js='''<script>
 (()=>{'use strict';
 const CURRENT_BUILD=__BUILD__, CURRENT_VERSION=__VERSION__;
 const display=document.getElementById('app-version'),status=document.getElementById('app-update-status'),button=document.getElementById('check-app-update');
-display.textContent='植物成長大富翁 V'+CURRENT_VERSION+' · '+CURRENT_BUILD;
+display.textContent='植物成長大富翁 V'+CURRENT_VERSION;
 let latest=null,applying=false,checking=false;
 const set=(s)=>{status.textContent=s};
 async function check(manual=false){
@@ -47,7 +47,7 @@ async function check(manual=false){
   if(!r.ok)throw Error('版本檔無法取得');
   latest=await r.json();
   if(latest.build && latest.build!==CURRENT_BUILD){
-   set('發現新版 V'+latest.version+'，按「下載新版」更新；更新前請先結束本回合。');
+   set('發現新版 V'+(latest.pwaVersion||latest.version)+'，按「下載新版」更新；更新前請先結束本回合。');
    button.textContent='下載新版';button.dataset.ready='1';
   }else{set('目前已是最新版本。');button.textContent='檢查更新';button.dataset.ready='0';}
  }catch(e){set('暫時無法查詢更新，離線遊戲不受影響。')}
